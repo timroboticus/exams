@@ -15,4 +15,4 @@ jobs:
       rust: .
       assets: true
       robots: humanoid
-      tasks: '["lint", "networks test", "dist"]'
+      tasks: '["lint", "test", "dist"]'
