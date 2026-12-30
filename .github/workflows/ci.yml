@@ -13,5 +13,6 @@ jobs:
     uses: timroboticus/robots/.github/workflows/module.yml@v0.1.7
     with:
       rust: .
-      # The tests need the robot's body, which the shared workflow fetches only for robots-gym so far.
-      tasks: '["lint", "dist"]'
+      assets: true
+      robots: humanoid
+      tasks: '["lint", "test", "dist"]'
