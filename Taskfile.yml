@@ -1,0 +1,53 @@
+version: "3"
+
+# The tasks every Rust module shares (setup, check, lint, test, fmt) are in the devcontainer image.
+includes:
+  shared:
+    taskfile: '{{env "ROBOTS_TASKS"}}/rust.yml'
+    flatten: true
+    optional: true
+
+tasks:
+  networks:
+    desc: Download the networks that are missing into networks/
+    dir: "{{.TASKFILE_DIR}}/networks"
+    vars:
+      SET: https://github.com/timroboticus/robots/releases/download/humanoid-networks-2
+    status:
+      - cut -c67- SHA256SUMS | xargs ls
+    cmds:
+      # Never over a file that is there: it may be your own.
+      - |
+        new=$(mktemp -d)
+        trap 'rm -r "$new"' EXIT
+        cp SHA256SUMS "$new"
+        for file in $(cut -c67- SHA256SUMS); do
+          curl -fsSL -o "$new/$file" "{{.SET}}/$file"
+        done
+        (cd "$new" && sha256sum --check SHA256SUMS)
+        for file in $(cut -c67- SHA256SUMS); do
+          test -e "$file" || cp "$new/$file" .
+        done
+
+  dist:
+    desc: The program with its networks and the robot's files into dist/, which CI keeps for the release. It runs on Ubuntu 22.04 and newer
+    deps: [networks]
+    vars:
+      VERSION:
+        sh: cargo pkgid | sed 's/.*[#@]//'
+      TARGET: x86_64-unknown-linux-gnu
+    cmds:
+      # Zig links against the C library of an older Linux than the one it runs on, as for robots-gym's wheel.
+      - env -u CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER -u CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS
+        uvx --with ziglang cargo-zigbuild zigbuild --locked --release --bin exam --target {{.TARGET}}.2.35
+      - |
+        target=$(cargo metadata --locked --format-version 1 --no-deps | grep -o '"target_directory":"[^"]*"' | cut -d'"' -f4)
+        robots=$(cargo metadata --locked --format-version 1 | grep -o '[^"]*/robots-gym-[^"]*/rust/Cargo.toml' | head -1)
+        robots=$(dirname "$robots")/../src/robots_gym/robots
+        pack=$(mktemp -d)
+        trap 'rm -r "$pack"' EXIT
+        mkdir -p "$pack/networks" "$pack/robots" dist
+        cp "$target/{{.TARGET}}/release/exam" "$pack/"
+        for file in $(cut -c67- networks/SHA256SUMS); do cp "networks/$file" "$pack/networks/"; done
+        cp -r "$robots/humanoid.ron" "$robots/humanoid" "$pack/robots/"
+        tar -czf dist/exams-{{.VERSION}}-x86_64-linux.tar.gz -C "$pack" .
