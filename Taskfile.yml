@@ -38,7 +38,10 @@ tasks:
       TARGET: x86_64-unknown-linux-gnu
     cmds:
       # Zig links against the C library of an older Linux than the one it runs on, as for robots-gym's wheel.
+      # It does not look where Ubuntu keeps the headers of this computer's own libraries (OpenSSL, for the build
+      # script that downloads ONNX Runtime).
       - env -u CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER -u CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS
+        CFLAGS="-I/usr/include/$(uname -m)-linux-gnu"
         uvx --with ziglang cargo-zigbuild zigbuild --locked --release --bin exam --target {{.TARGET}}.2.35
       - |
         target=$(cargo metadata --locked --format-version 1 --no-deps | grep -o '"target_directory":"[^"]*"' | cut -d'"' -f4)
