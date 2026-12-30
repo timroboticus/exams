@@ -8,7 +8,7 @@ This module follows the root `CLAUDE.md` (outside-in rule, conventions). Rules h
 ## Commands
 
 - `go-task check` — must pass before every commit (fmt, clippy `-D warnings`, tests). The tests need the humanoid's
-  body (`python -m robots_gym.get humanoid`, or `$ROBOTS_BODIES`), the objects and `go-task networks`.
+  body (`python -m robots_gym.get humanoid`, or `$ROBOTS_BODIES`) and the objects; the networks are fetched.
 - `go-task fmt` — format.
 - `go-task dist` — the program with what it needs, as a release carries it.
 
