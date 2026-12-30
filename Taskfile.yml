@@ -6,8 +6,15 @@ includes:
     taskfile: '{{env "ROBOTS_TASKS"}}/rust.yml'
     flatten: true
     optional: true
+    excludes: [test]
 
 tasks:
+  test:
+    desc: The tests, with the networks they need
+    deps: [networks]
+    cmds:
+      - cargo test --locked --all-features
+
   networks:
     desc: Download the networks that are missing into networks/
     dir: "{{.TASKFILE_DIR}}/networks"
